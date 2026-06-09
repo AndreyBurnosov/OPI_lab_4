@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="http://xmlns.jcp.org/jsf/html"
+      xmlns:p="http://primefaces.org/ui"
+      xmlns:f="http://xmlns.jcp.org/jsf/core">
+<h:head>
+    <title>Лаба 3 | Основная</title>
+    <h:outputStylesheet library="css" name="style.css"/>
+</h:head>
+<h:body>
+<div class="page">
+    <div class="card header">
+        <div class="header-content">
+            <p>Бурносов Андрей</p>
+            <p>Группа: P3207</p>
+            <p>Вариант: 384918</p>
+        </div>
+        <div class="language-switcher">
+            <h:form id="clockForm" style="display: contents;">
+                <label>Текущее время</label>
+                <h:outputText value="#{clockBean.nowFormatted}" id="live-clock" styleClass="clock-value"/>
+                <p:poll interval="11" listener="#{clockBean.tick}" update="@form"/>
+            </h:form>
+            <h:link outcome="toStart" styleClass="action-link" value="На стартовую"/>
+        </div>
+    </div>
+
+    <h:form id="appForm">
+        <p:messages id="messages" closable="true" showIcon="true" autoUpdate="true" severity="error,fatal,warn"/>
+
+        <div class="main-grid">
+            <div class="card controls fancy-panel">
+                <div class="panel-header">
+                    <h1>Параметры точки</h1>
+                    <p class="panel-subtitle">Выберите координаты и радиус, а затем отправьте запрос для проверки попадания в область.</p>
+                </div>
+
+                <h:panelGroup id="balancePanel" layout="block">
+                    <div class="balance-row">
+                        <div class="balance-label">Доступно точек:</div>
+                        <div class="balance-value">#{resultBean.pointsBalance}</div>
+                    </div>
+                </h:panelGroup>
+
+                <div class="topup-row">
+                    <div class="topup-label">Сколько точек добавить</div>
+                    <p:inputNumber id="topupInput"
+                                   value="#{resultBean.addPoints}"
+                                   decimalPlaces="0"
+                                   minValue="1"
+                                   maxValue="1000000"
+                                   inputStyleClass="topup-input input-frame"/>
+                    <p:commandButton value="Пополнить"
+                                     styleClass="btn-outline btn-gold"
+                                     process="@this topupInput"
+                                     action="#{resultBean.topUp}"
+                                     update="appForm:balancePanel appForm:messages"/>
+                </div>
+
+                <div class="control-group">
+                    <label for="xInput" class="control-label">Введите значение координаты X:</label>
+                    <p:inputText id="xInput"
+                                 value="#{resultBean.x}"
+                                 required="true"
+                                 requiredMessage="Заполните X"
+                                 styleClass="input-large input-frame"
+                                 placeholder="Введите значение от -5 до 3"/>
+                </div>
+
+                <div class="control-group">
+                    <label for="yInput" class="control-label">Введите значение координаты Y:</label>
+                    <p:inputText id="yInput"
+                                 value="#{resultBean.y}"
+                                 required="true"
+                                 requiredMessage="Заполните Y"
+                                 styleClass="input-large input-frame"
+                                 placeholder="Введите значение от -5 до 5"/>
+                </div>
+
+                <div class="control-group">
+                    <label for="rSelect" class="control-label">Выберите значение R:</label>
+                    <p:selectOneButton id="rSelect" value="#{resultBean.r}" styleClass="radius-pills" unselectable="false" widgetVar="rWidget">
+                        <f:selectItems value="#{resultBean.allowedR}" var="radius" itemValue="#{radius}" itemLabel="#{radius}"/>
+                    <p:ajax event="change"
+                            process="@this"
+                            listener="#{resultBean.onRadiusChange}"
+                            update="appForm:rHidden"
+                            oncomplete="window.location.reload();"/>
+                    </p:selectOneButton>
+                </div>
+
+                <div class="action-row">
+                    <p:commandButton value="Проверить"
+                                     action="#{resultBean.submit}"
+                                     update="appForm:balancePanel appForm:resultsTable appForm:latestPanel appForm:pointsDataScript appForm:messages"
+                                     process="@form"
+                                     styleClass="btn-gradient"
+                                     oncomplete="refreshGraph()"/>
+                </div>
+            </div>
+
+            <div class="card graph-card">
+                <div class="controls-heading">
+                    <h1>График</h1>
+                    <p>Кликните по области, чтобы добавить точку. Цвет точки зависит от попадания.</p>
+                </div>
+                <div class="graph-wrap">
+                    <canvas id="graphCanvas" width="520" height="520"></canvas>
+                    <h:inputHidden id="rHidden" value="#{resultBean.r}"/>
+                </div>
+                <p:remoteCommand name="sendGraphPoint"
+                                 actionListener="#{resultBean.onGraphClick}"
+                                 update="appForm:balancePanel appForm:resultsTable appForm:latestPanel appForm:pointsDataScript appForm:messages"
+                                 oncomplete="refreshGraph()"
+                                 process="@this"/>
+            </div>
+        </div>
+
+        <h:panelGroup id="latestPanel" layout="block" styleClass="card latest-card">
+            <div class="latest-header">
+                <div>
+                    <h2>Последний результат</h2>
+                    <p class="panel-subtitle">После отправки формы здесь появится информация о проверке.</p>
+                </div>
+            </div>
+            <h:panelGroup rendered="#{not empty resultBean.latest}">
+                <div class="latest-grid">
+                    <div class="pill-box">
+                        <div class="pill-label">X</div>
+                        <div class="pill-value">#{resultBean.latest.x}</div>
+                    </div>
+                    <div class="pill-box">
+                        <div class="pill-label">Y</div>
+                        <div class="pill-value">#{resultBean.latest.y}</div>
+                    </div>
+                    <div class="pill-box">
+                        <div class="pill-label">R</div>
+                        <div class="pill-value">#{resultBean.latest.r}</div>
+                    </div>
+                    <div class="pill-box">
+                        <div class="pill-label">Время запроса</div>
+                        <div class="pill-value">#{resultBean.latest.timestampFormatted}</div>
+                    </div>
+                    <div class="pill-box">
+                        <div class="pill-label">Время выполнения</div>
+                        <div class="pill-value">#{resultBean.latest.processingMillisFormatted}</div>
+                    </div>
+                    <div class="pill-box">
+                        <div class="pill-label">Результат</div>
+                        <div class="pill-value" style="color: #{resultBean.latest.hit ? '#22c55e' : '#f87171'};">
+                            #{resultBean.latest.hit ? 'попадание' : 'мимо'}
+                        </div>
+                    </div>
+                </div>
+            </h:panelGroup>
+            <h:panelGroup rendered="#{empty resultBean.latest}">
+                <p style="color: var(--text-muted); margin: 0;">Результатов пока нет.</p>
+            </h:panelGroup>
+        </h:panelGroup>
+
+        <div class="card history-card">
+            <div class="history-table-wrapper">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                    <h2 style="margin: 0;">История</h2>
+                    <p:commandButton value="Очистить историю"
+                                     styleClass="btn-outline"
+                                     action="#{resultBean.clearHistory}"
+                                     update="appForm:resultsTable appForm:latestPanel appForm:pointsDataScript appForm:balancePanel appForm:messages"
+                                     oncomplete="refreshGraph()"
+                                     process="@this"/>
+                </div>
+                <p:dataTable id="resultsTable" value="#{resultBean.history}" var="item" rows="20" paginator="false"
+                             emptyMessage="История пуста" reflow="true" styleClass="history-table history-striped compact-history">
+                    <p:column headerText="X">
+                        <h:outputText value="#{item.x}"/>
+                    </p:column>
+                    <p:column headerText="Y">
+                        <h:outputText value="#{item.y}"/>
+                    </p:column>
+                    <p:column headerText="R">
+                        <h:outputText value="#{item.r}"/>
+                    </p:column>
+                    <p:column headerText="Последний запрос">
+                        <h:outputText value="#{item.timestampFormatted}"/>
+                    </p:column>
+                    <p:column headerText="Время выполнения">
+                        <h:outputText value="#{item.processingMillisFormatted}"/>
+                    </p:column>
+                    <p:column headerText="Результат">
+                        <h:outputText value="#{item.hit ? 'попадание' : 'мимо'}"/>
+                    </p:column>
+                </p:dataTable>
+            </div>
+
+        </div>
+
+        <h:panelGroup id="pointsDataScript" layout="block" style="display: none;">
+            <script type="application/json" id="points-data">#{resultBean.pointsJson}</script>
+        </h:panelGroup>
+
+        <h:outputScript id="idsScript" target="body">
+            window.labIds = {
+                canvas: "graphCanvas",
+                points: "points-data",
+                xInput: "#{facesContext.viewRoot.findComponent('xInput').clientId}_input",
+                yInput: "#{facesContext.viewRoot.findComponent('yInput').clientId}_input",
+                rSelect: "#{facesContext.viewRoot.findComponent('rSelect').clientId}",
+                rSelectInput: "#{facesContext.viewRoot.findComponent('rSelect').clientId}_input",
+                rHidden: "#{facesContext.viewRoot.findComponent('rHidden').clientId}"
+            };
+        </h:outputScript>
+        <h:outputScript id="initialRScript" target="body">
+            (function () {
+                var initialR = parseFloat("#{resultBean.r}");
+                if (Number.isFinite(initialR)) {
+                    window.labCurrentR = initialR;
+                    var hid = document.getElementById("#{facesContext.viewRoot.findComponent('rHidden').clientId}");
+                    if (hid) {
+                        hid.value = initialR;
+                    }
+                }
+            })();
+        </h:outputScript>
+        <h:outputScript id="rChangeScript" target="body">
+            window.labRChange = function (val) {
+                var ids = window.labIds || {};
+                var hiddenId = ids.rHidden || "r-fallback";
+                var el = document.getElementById(hiddenId);
+                if (el) {
+                    el.value = val;
+                }
+                window.labCurrentR = parseFloat(val);
+                if (typeof refreshGraph === 'function') {
+                    refreshGraph();
+                }
+            };
+            (function attachRListener() {
+                var ids = window.labIds || {};
+                var selectId = ids.rSelect;
+                var selectInputId = ids.rSelectInput;
+                if (!selectId) {
+                    return;
+                }
+                var container = document.getElementById(selectId);
+                if (!container) {
+                    return;
+                }
+                var selectHidden = selectInputId ? document.getElementById(selectInputId) : null;
+                if (selectHidden) {
+                    selectHidden.addEventListener("change", function (e) {
+                        window.labRChange(e.target.value);
+                    });
+                }
+                container.addEventListener("change", function (e) {
+                    if (selectHidden) {
+                        window.labRChange(selectHidden.value);
+                    } else if (e &amp;&amp; e.target &amp;&amp; e.target.type === "radio") {
+                        window.labRChange(e.target.value);
+                    }
+                });
+            })();
+        </h:outputScript>
+    </h:form>
+</div>
+
+<h:outputScript library="js" name="graph.js" target="body"/>
+</h:body>
+</html>

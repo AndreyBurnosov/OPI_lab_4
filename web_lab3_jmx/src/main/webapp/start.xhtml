@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="http://xmlns.jcp.org/jsf/html"
+      xmlns:p="http://primefaces.org/ui">
+<h:head>
+    <title>Лаба 3 | Старт</title>
+    <h:outputStylesheet library="css" name="style.css"/>
+</h:head>
+<h:body>
+<div class="page">
+    <div class="card header">
+        <div class="header-content">
+            <p>Бурносов Андрей</p>
+            <p>Группа: P3207</p>
+            <p>Вариант: 384918</p>
+        </div>
+        <div class="language-switcher">
+            <h:form id="clockForm" style="display: contents;">
+                <label>Текущее время</label>
+                <h:outputText value="#{clockBean.nowFormatted}" id="live-clock" styleClass="clock-value"/>
+                <p:poll interval="11" listener="#{clockBean.tick}" update="@form"/>
+            </h:form>
+        </div>
+    </div>
+
+    <div class="card">
+        <h1 style="margin-top: 0;">Проверка попадания точки</h1>
+        <p class="text-muted">Перейдите на основную страницу, чтобы задать координаты, выбрать радиус и увидеть историю проверок.</p>
+        <div style="margin-top: 24px; display: flex; gap: 16px; align-items: center;">
+            <h:link outcome="toApp" styleClass="action-link" value="Перейти к приложению"/>
+            <span id="start-clock-hint" style="color: var(--text-muted); font-size: 14px;">Обновление каждые 11 секунд</span>
+        </div>
+    </div>
+</div>
+
+</h:body>
+</html>

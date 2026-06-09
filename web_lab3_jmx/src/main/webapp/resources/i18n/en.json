@@ -1,0 +1,84 @@
+{
+  "page": {
+    "title": "Plot and Point"
+  },
+  "header": {
+    "fullNameLabel": "Name:",
+    "fullNameValue": "Andrey Burnosov",
+    "groupLabel": "Group:",
+    "variantLabel": "Variant:"
+  },
+  "language": {
+    "label": "Language",
+    "option": {
+      "ru": "Русский",
+      "en": "English"
+    }
+  },
+  "controls": {
+    "title": "Point Parameters",
+    "subtitle": "Choose the coordinates and radius, then submit a request to check whether the point hits the area.",
+    "xLabel": "Enter the X coordinate value:",
+    "xPlaceholder": "Enter a value from -5 to 3",
+    "yLabel": "Enter the Y coordinate value:",
+    "yPlaceholder": "Enter a value from -5 to 5",
+    "rLabel": "Select the R value:",
+    "checkButton": "Check"
+  },
+  "graph": {
+    "title": "Area Graph",
+    "subtitle": "The point position is shown on the coordinate plane."
+  },
+  "table": {
+    "title": "Request History",
+    "subtitle": "Each successful request is added to the results table.",
+    "headers": {
+      "x": "X",
+      "y": "Y",
+      "r": "R",
+      "lastQuery": "Last Request",
+      "execTime": "Execution Time",
+      "result": "Result"
+    },
+    "empty": "No data yet",
+    "hit": "hit",
+    "miss": "miss"
+  },
+  "latest": {
+    "title": "Latest Result",
+    "subtitle": "After submitting the form the result will appear here.",
+    "time": "Request Time",
+    "duration": "Execution Time",
+    "result": "Result",
+    "empty": "No results yet. Submit the form or click the graph.",
+    "historyLink": "View full history"
+  },
+  "result": {
+    "title": "Click Result",
+    "subtitle": "Value produced after clicking on the graph.",
+    "empty": "No result to display.",
+    "toMain": "Back to main page"
+  },
+  "history": {
+    "title": "Request History",
+    "heading": "Request History",
+    "subtitle": "Summary of all checks for the current session.",
+    "back": "Back to main page",
+    "clearButton": "Clear history"
+  },
+  "points": {
+    "label": "Available points:",
+    "topUp": "Top up",
+    "amountLabel": "How many points to add"
+  },
+  "errors": {
+    "missingValues": "Please fill in all values",
+    "invalidNumber": "Values must be valid numbers",
+    "xRange": "Enter X between -5 and 3",
+    "yRange": "Enter Y between -5 and 5",
+    "rRange": "Choose R between 1 and 3",
+    "rAllowed": "Choose one of the allowed R values",
+    "rNotSelected": "Select an R value before clicking the graph",
+    "request": "Request error"
+  }
+}

@@ -1,0 +1,16 @@
+.DS_Store
+
+# Build artifacts
+target/
+build/
+dist/
+**/ant/dist/
+**/ant/env-package/
+
+# IDE local state
+.idea/
+*.iml
+
+# Runtime logs
+*.log
+

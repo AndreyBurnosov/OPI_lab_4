@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project name="web_lab3_jmx" default="build" basedir=".">
+    <property file="build.properties"/>
+
+    <target name="clean" description="Удаление результатов сборки">
+        <delete dir="target"/>
+        <delete dir="ant"/>
+    </target>
+
+    <target name="build" description="Сборка WAR через Maven">
+        <exec executable="mvn" failonerror="true">
+            <arg value="-q"/>
+            <arg value="-DskipTests"/>
+            <arg value="package"/>
+        </exec>
+    </target>
+
+    <target name="test" description="Запуск тестов через Maven">
+        <exec executable="mvn" failonerror="true">
+            <arg value="-q"/>
+            <arg value="test"/>
+        </exec>
+    </target>
+
+    <target name="db-tunnel" description="Открытие SSH-туннеля к PostgreSQL на Helios">
+        <echo message="Opening SSH tunnel ${env.db.host}:${env.db.port} -> ${env.db.remote.host}:${env.db.remote.port} through ${scp.user}@${scp.host}:${scp.port}"/>
+        <exec executable="${env.ssh.executable}" failonerror="false">
+            <arg value="-p"/>
+            <arg value="${scp.port}"/>
+            <arg value="-l"/>
+            <arg value="${scp.user}"/>
+            <arg value="-L"/>
+            <arg value="${env.db.port}:${env.db.remote.host}:${env.db.remote.port}"/>
+            <arg value="-o"/>
+            <arg value="ExitOnForwardFailure=yes"/>
+            <arg value="-f"/>
+            <arg value="-N"/>
+            <arg value="${scp.host}"/>
+        </exec>
+    </target>
+
+    <target name="show-url" description="Показ адреса страницы приложения">
+        <echo message="Application URL: ${env.app.url}"/>
+    </target>
+
+    <target name="env" depends="show-url,build,db-tunnel" description="Сборка, деплой и запуск в локальном WildFly">
+        <echo message="Preparing env WAR with Hibernate URL ${env.hibernate.url}"/>
+        <echo message="Application URL: ${env.app.url}"/>
+        <exec executable="sh" failonerror="true">
+            <arg value="scripts/check-tcp.sh"/>
+            <arg value="${env.db.host}"/>
+            <arg value="${env.db.port}"/>
+        </exec>
+
+        <fail message="WAR file not found: ${war.file}">
+            <condition>
+                <not>
+                    <available file="${war.file}"/>
+                </not>
+            </condition>
+        </fail>
+        <fail message="WildFly startup script not found: ${env.script}">
+            <condition>
+                <not>
+                    <available file="${env.script}"/>
+                </not>
+            </condition>
+        </fail>
+        <fail message="WildFly deployments directory not found: ${env.deploy.dir}">
+            <condition>
+                <not>
+                    <available file="${env.deploy.dir}" type="dir"/>
+                </not>
+            </condition>
+        </fail>
+
+        <delete dir="${env.package.dir}"/>
+        <mkdir dir="${env.package.dir}"/>
+        <unzip src="${war.file}" dest="${env.package.dir}"/>
+        <replace file="${env.package.dir}/WEB-INF/classes/hibernate.cfg.xml"
+                 token="jdbc:postgresql://pg:5432/studs"
+                 value="${env.hibernate.url}"/>
+
+        <mkdir dir="${dist.dir}"/>
+        <war destfile="${env.war.file}" webxml="${env.package.dir}/WEB-INF/web.xml">
+            <fileset dir="${env.package.dir}" excludes="WEB-INF/web.xml"/>
+        </war>
+
+        <echo message="Deploying ${env.war.file} to ${env.deploy.dir}/${env.deploy.name}"/>
+        <delete quiet="true">
+            <fileset dir="${env.deploy.dir}" includes="${project.name}.war* ${env.deploy.name}*"/>
+        </delete>
+        <copy file="${env.war.file}" tofile="${env.deploy.dir}/${env.deploy.name}"/>
+        <echo message="Application URL: ${env.app.url}"/>
+
+        <exec executable="sh" failonerror="false">
+            <env key="JAVA_HOME" value="${env.java.home}"/>
+            <env key="JAVA_OPTS" value="${env.vm.args}"/>
+            <arg value="${env.script}"/>
+            <arg line="${env.server.args}"/>
+        </exec>
+    </target>
+</project>
